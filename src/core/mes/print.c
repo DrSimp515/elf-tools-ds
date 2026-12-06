@@ -104,6 +104,17 @@ static void indent_print(struct port *out, int indent)
 	}
 }
 
+static void port_print_escaped(struct port *out, string text)
+{
+	for (size_t i = 0; i < string_length(text); i++) {
+		char c = text[i];
+		if (c == '\\' || c == '"') {
+			port_putc(out, '\\');
+		}
+		port_putc(out, c);
+	}
+}
+
 static enum mes_virtual_op vop(struct mes_statement *stmt)
 {
 	if (game_is_aiwin())
@@ -307,7 +318,9 @@ static void mes_ast_statement_list_print_text(string text, struct mes_statement 
 {
 	struct statement_list_print_data *data = _data;
 	indent_print(data->out, data->indent);
-	port_printf(data->out, "\"%s\";\n", text);
+	port_putc(data->out, '"');
+	port_print_escaped(data->out, text);
+	port_puts(data->out, "\";\n");
 }
 
 static void mes_ast_statement_list_print_stmt(struct mes_statement *stmt, void *_data)

@@ -292,9 +292,11 @@ static struct mes_statement *read_string_literal(const char *in, const char **ou
 			if (*p == '\\') {
 				if (p[1] != 'X')
 					break;
-				// XXX: already checked by lexer
-				assert(isxdigit(p[2]) && isxdigit(p[3]) && isxdigit(p[4])
-						&& isxdigit(p[5]));
+				if (!isxdigit(p[2]) || !isxdigit(p[3]) || !isxdigit(p[4])
+						|| !isxdigit(p[5])) {
+					PARSE_ERROR("Invalid \\X string escape: \"\\X%c%c%c%c\"",
+							p[2], p[3], p[4], p[5]);
+				}
 				i++;
 				p += 6;
 				continue;
@@ -310,15 +312,52 @@ static struct mes_statement *read_string_literal(const char *in, const char **ou
 		*out = p;
 		return stmt;
 	} else if (mes_char_is_hankaku(*p)) {
-		int i = 1;
-		p++;
-		while (*p && mes_char_is_hankaku(*p)) {
-			i++;
-			p++;
+		size_t buf_max = strlen(p) + 1;
+		char *buf = xmalloc(buf_max);
+		int i = 0;
+		while (*p && (mes_char_is_hankaku(*p) || *p == '\\')) {
+			if (*p == '\\') {
+				switch (p[1]) {
+				case '"':
+					buf[i++] = '"';
+					p += 2;
+					break;
+				case '\\':
+					buf[i++] = '\\';
+					p += 2;
+					break;
+				case 'n':
+					buf[i++] = '\n';
+					p += 2;
+					break;
+				case 't':
+					buf[i++] = '\t';
+					p += 2;
+					break;
+				case '$':
+					buf[i++] = '$';
+					p += 2;
+					break;
+				case 'x':
+					if (!isxdigit(p[2]) || !isxdigit(p[3])) {
+						PARSE_ERROR("Invalid \\x string escape: \"\\x%c%c\"",
+								p[2], p[3]);
+					}
+					buf[i++] = strtol((char[]){p[2], p[3], 0}, NULL, 16);
+					p += 4;
+					break;
+				default:
+					goto hankaku_done;
+				}
+				continue;
+			}
+			buf[i++] = *p++;
 		}
+hankaku_done:
 		struct mes_statement *stmt = mes_stmt(MES_STMT_HANKAKU);
-		stmt->TXT.text = string_new_len(in, i);
+		stmt->TXT.text = sjis_cstring_to_utf8(buf, i);
 		stmt->TXT.terminated = true;
+		free(buf);
 		*out = p;
 		return stmt;
 	}

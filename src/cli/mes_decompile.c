@@ -22,6 +22,7 @@
 #include "nulib.h"
 #include "nulib/file.h"
 #include "nulib/port.h"
+#include "nulib/utfsjis.h"
 #include "ai5/game.h"
 
 #include "cli.h"
@@ -35,6 +36,7 @@ enum {
 	LOPT_TREE,
 	LOPT_TEXT,
 	LOPT_NAME,
+	LOPT_LATIN,
 };
 
 enum decompile_mode {
@@ -80,6 +82,9 @@ int cli_mes_decompile(int argc, char *argv[])
 			break;
 		case LOPT_NAME:
 			name_function = atoi(optarg);
+			break;
+		case LOPT_LATIN:
+			sjis_set_latin_mode(true);
 			break;
 		}
 	}
@@ -160,6 +165,7 @@ struct command cmd_mes_decompile = {
 		{ "blocks", 0, "Display (labelled) blocks", no_argument, LOPT_BLOCKS },
 		{ "tree", 0, "Display block tree", no_argument, LOPT_TREE },
 		{ "name-function", 0, "Specify the name function number", required_argument, LOPT_NAME },
+		{ "latin", 0, "Use the single-byte Latin text encoding", no_argument, LOPT_LATIN },
 		{ 0 }
 	}
 };

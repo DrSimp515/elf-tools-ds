@@ -256,12 +256,13 @@ static inline bool read_string(struct mes_text_sub_state *state, char **str, str
 			return false;
 		}
 		if (*p == '\\') {
-			switch (++(*p)) {
+			switch (*++p) {
 			case 'n':
 			case 't':
 			case 'r':
 			case '"':
 			case '$':
+			case '\\':
 				p++;
 				break;
 			case 'x':
@@ -366,6 +367,8 @@ static unsigned strcols(struct mes_text_sub_state *state, const char *str)
 			switch (str[1]) {
 			case 'n':
 			case 't':
+			case 'r':
+			case '"':
 			case '$':
 			case '\\':
 				cols += 1;
@@ -407,6 +410,8 @@ bool mes_text_parse(FILE *f, mes_text_sub_list *out)
 			while (state.line < vector_length(lines)
 					&& vector_A(lines, state.line)[0] == '\0')
 				state.line++;
+			if (state.line >= vector_length(lines))
+				break;
 			// parse control line
 			if (!parse_head(&state, vector_A(lines, state.line++), &sub))
 				goto error;
@@ -414,6 +419,8 @@ bool mes_text_parse(FILE *f, mes_text_sub_list *out)
 			if (sub.no >= 0)
 				break;
 		}
+		if (sub.no < 0)
+			break;
 		sub.columns = state.columns;
 
 		// read lines until first blank line
@@ -509,17 +516,47 @@ static void push_string(const char *text, size_t len, bool zenkaku,
 	push_stmt(stmt, mes, mes_addr);
 }
 
+static void push_mixed_text(const char *text, mes_statement_list *mes, uint32_t *mes_addr)
+{
+	const char *p = text;
+	const char *start = p;
+	bool zenkaku = false;
+	bool first = true;
+	while (*p) {
+		const char *next;
+		bool next_zenkaku;
+		if (p[0] == '\\' && p[1] == 'X') {
+			next_zenkaku = true;
+			next = p + 6;
+		} else if (p[0] == '\\' && p[1] == 'x') {
+			next_zenkaku = false;
+			next = p + 4;
+		} else if (p[0] == '\\') {
+			next_zenkaku = false;
+			next = p + 2;
+		} else {
+			next_zenkaku = utf8_char_is_zenkaku(p, &next);
+		}
+		if (!first && p > start && zenkaku != next_zenkaku) {
+			push_string(start, p - start, zenkaku, mes, mes_addr);
+			start = p;
+		}
+		zenkaku = next_zenkaku;
+		first = false;
+		p = next;
+	}
+	if (p > start)
+		push_string(start, p - start, zenkaku, mes, mes_addr);
+}
+
 // split text into hankaku/zenkaku parts and push statements to list
 bool encode_substitution(struct mes_text_substitution *sub, mes_statement_list *mes,
 		uint32_t *mes_addr)
 {
 	if (vector_length(sub->to) == 0) {
-		const char *tmp;
 		// TODO: print this only in verbose mode
 		//sys_warning("WARNING: no substitution for string %d\n", sub->no);
-		push_string(sub->from, string_length(sub->from),
-				utf8_sjis_char_length(sub->from, &tmp) == 2,
-				mes, mes_addr);
+		push_mixed_text(sub->from, mes, mes_addr);
 		return false;
 	}
 
@@ -569,6 +606,8 @@ bool encode_substitution(struct mes_text_substitution *sub, mes_statement_list *
 				break;
 			case 'n':
 			case 't':
+			case 'r':
+			case '"':
 			case '$':
 			case '\\':
 				next_zenkaku = false;
@@ -578,7 +617,7 @@ bool encode_substitution(struct mes_text_substitution *sub, mes_statement_list *
 				ERROR("Invalid escape in string: %s", p);
 			}
 		} else {
-			next_zenkaku = utf8_sjis_char_length(p, &next) == 2;
+			next_zenkaku = utf8_char_is_zenkaku(p, &next);
 		}
 		if (p > start && zenkaku != next_zenkaku) {
 			push_string(start, p - start, zenkaku, mes, mes_addr);

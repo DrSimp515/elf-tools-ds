@@ -23,6 +23,7 @@
 #include "nulib/file.h"
 #include "nulib/port.h"
 #include "nulib/string.h"
+#include "nulib/utfsjis.h"
 #include "ai5/game.h"
 
 #include "cli.h"
@@ -34,6 +35,7 @@ enum {
 	LOPT_FLAT,
 	LOPT_TEXT,
 	LOPT_BASE,
+	LOPT_LATIN,
 };
 
 enum compile_mode {
@@ -64,6 +66,9 @@ int cli_mes_compile(int argc, char *argv[])
 			break;
 		case LOPT_FLAT:
 			mode = MODE_FLAT;
+			break;
+		case LOPT_LATIN:
+			sjis_set_latin_mode(true);
 			break;
 		case 't':
 		case LOPT_TEXT:
@@ -152,6 +157,7 @@ struct command cmd_mes_compile = {
 		{ "text", 't', "Replace text in a mes file", no_argument, LOPT_TEXT },
 		{ "base", 0, "Base mes file (for text mode)", required_argument, LOPT_BASE },
 		{ "flat", 0, "Compile a flat list of statements", no_argument, LOPT_FLAT },
+		{ "latin", 0, "Use the single-byte Latin text encoding", no_argument, LOPT_LATIN },
 		{ 0 }
 	}
 };

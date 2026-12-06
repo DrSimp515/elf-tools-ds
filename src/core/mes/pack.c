@@ -33,8 +33,10 @@ void pack_string(struct buffer *mes, const string text, bool terminated, uint8_t
 			switch (*(++p)) {
 			case 'n':  buffer_write_u8(mes, '\n'); p++; break;
 			case 't':  buffer_write_u8(mes, '\t'); p++; break;
+			case 'r':  buffer_write_u8(mes, '\r'); p++; break;
 			case '$':  buffer_write_u8(mes, *p); p++; break;
 			case '\\': buffer_write_u8(mes, *p); p++; break;
+			case '"':  buffer_write_u8(mes, *p); p++; break;
 			case 'x':
 				if (!isxdigit(p[1]) || !isxdigit(p[2])) {
 					WARNING("invalid escape sequence in string");

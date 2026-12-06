@@ -149,10 +149,30 @@ static uint32_t txt_size(string text)
 	const char *p = text;
 	while (*p) {
 		if (p[0] == '\\') {
-			assert(p[1] == 'X' && isxdigit(p[2]) && isxdigit(p[3])
-					&& isxdigit(p[4]) && isxdigit(p[5]));
-			p += 6;
-			len += 2;
+			switch (p[1]) {
+			case 'X':
+				assert(isxdigit(p[2]) && isxdigit(p[3])
+						&& isxdigit(p[4]) && isxdigit(p[5]));
+				p += 6;
+				len += 2;
+				break;
+			case 'x':
+				assert(isxdigit(p[2]) && isxdigit(p[3]));
+				p += 4;
+				len += 1;
+				break;
+			case 'n':
+			case 't':
+			case 'r':
+			case '"':
+			case '$':
+			case '\\':
+				p += 2;
+				len += 1;
+				break;
+			default:
+				ERROR("Invalid escape in TXT string: \\%c", p[1]);
+			}
 		} else {
 			len += utf8_sjis_char_length(p, &p);
 		}
@@ -163,16 +183,24 @@ static uint32_t txt_size(string text)
 static uint32_t str_size(string str)
 {
 	uint32_t len = 0;
-	for (int i = 0; str[i];) {
-		if (str[i] == '\\') {
-			if (str[i+1] == 'x')
-				i += 4;
-			else
-				i += 2;
-			len++;
+	const char *p = str;
+	while (*p) {
+		if (p[0] == '\\') {
+			if (p[1] == 'X') {
+				assert(isxdigit(p[2]) && isxdigit(p[3])
+						&& isxdigit(p[4]) && isxdigit(p[5]));
+				p += 6;
+				len += 2;
+			} else if (p[1] == 'x') {
+				assert(isxdigit(p[2]) && isxdigit(p[3]));
+				p += 4;
+				len++;
+			} else {
+				p += 2;
+				len++;
+			}
 		} else {
-			i++;
-			len++;
+			len += utf8_sjis_char_length(p, &p);
 		}
 	}
 	return len;
