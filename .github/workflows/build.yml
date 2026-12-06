@@ -75,19 +75,19 @@ jobs:
         uses: msys2/setup-msys2@v2
         with:
           update: true
+          msystem: UCRT64
           install: >-
             flex
             bison
             diffutils
             zip
-            mingw-w64-x86_64-gcc
-            mingw-w64-x86_64-meson
-            mingw-w64-x86_64-libpng
-            mingw-w64-x86_64-qt5
-            mingw-w64-x86_64-qt5-base
-            mingw-w64-x86_64-qt5-imageformats
-            mingw-w64-x86_64-qt5-multimedia
-            mingw-w64-x86_64-qt5-tools
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-meson
+            mingw-w64-ucrt-x86_64-libpng
+            mingw-w64-ucrt-x86_64-qt5-base
+            mingw-w64-ucrt-x86_64-qt5-imageformats
+            mingw-w64-ucrt-x86_64-qt5-multimedia
+            mingw-w64-ucrt-x86_64-qt5-tools
 
       - name: Build
         run: |
@@ -98,21 +98,21 @@ jobs:
       - name: Deploy Qt Dependencies (for gelf)
         run: |
           # windeployqt-qt5 is broken?
-          cp /mingw64/bin/qmake-qt5.exe /mingw64/bin/qmake.exe
+          cp /ucrt64/bin/qmake-qt5.exe /ucrt64/bin/qmake.exe
 
           mkdir -p dist/gelf
           cp build/gelf.exe dist/gelf/
           windeployqt-qt5 --no-translations --no-svg --no-system-d3d-compiler --no-opengl-sw --no-angle dist/gelf/gelf.exe
 
           # Copy MinGW dependencies
-          for dll in $(ldd dist/gelf/gelf.exe | grep mingw64 | awk '{print $3}'); do
+          for dll in $(ldd dist/gelf/gelf.exe | grep ucrt64 | awk '{print $3}'); do
             cp -v "$dll" dist/gelf/ || true
           done
 
       - name: Package
         run: |
           cp build/elf.exe LICENSE *.md dist/
-          cp -r /mingw64/share/licenses dist/
+          cp -r /ucrt64/share/licenses dist/
           mv dist elf-tools
           zip -r -9 elf-tools-windows-x86_64-${{ env.RELEASE_NAME }}.zip elf-tools
 
