@@ -4,6 +4,50 @@ elf-tools
 This is a collection of command-line tools for viewing and editing file formats
 used in elf/Silky's games.
 
+Changes in this fork
+--------------------
+
+Fork of [nunuhara/elf-tools](https://github.com/nunuhara/elf-tools). Its
+`libai5` submodule points to [libai5-ds](https://github.com/DrSimp515/libai5-ds)
+(which uses [nulib-ds](https://github.com/DrSimp515/nulib-ds)); the upstream versions
+cannot build these changes, so clone with `--recurse-submodules`:
+
+    git clone --recurse-submodules https://github.com/DrSimp515/elf-tools-ds
+
+* **`--latin`** for `elf mes compile` and `elf mes decompile`: enables the
+  single-byte Latin encoding (see the
+  [nulib-ds README](https://github.com/DrSimp515/nulib-ds#changes-in-this-fork)).
+  Use the same option when compiling and decompiling, and run the game engine
+  ([ai5-sdl2-ds](https://github.com/DrSimp515/ai5-sdl2-ds)) with `--latin-text`.
+* **Text parser** (`src/core/mes/text_parser.c`):
+  * fixes `switch (++(*p))` in `read_string` (it incremented the character
+    instead of the pointer, so no escape was ever recognised) and accepts `\\`
+    there;
+  * accepts `\r` and `\"` when counting columns and when encoding a
+    substitution;
+  * splits a substitution into zenkaku and half-width runs
+    (`push_mixed_text`) instead of classifying the whole text by its first
+    character;
+  * Latin characters always go into a STR statement;
+  * no longer crashes when the translation file is empty or ends in blank lines.
+* **Size calculation** (`src/core/mes/size.c`): measures text statements with
+  escapes correctly (`\X` = 2 bytes, `\x` = 1, `\n \t \r \" $ \\` = 1;
+  an invalid escape is an error), and plain text is measured in Shift-JIS bytes
+  instead of UTF-8 bytes. It must agree with `pack_string`, otherwise jump
+  addresses end up shifted.
+* **Packing** (`src/core/mes/pack.c`): `pack_string` understands `\r` and `\"`.
+* **Flat format** (`src/core/mes/print.c`, `src/core/mes/flat_parser.c`):
+  text is escaped on output; the parser reports a malformed `\X` with
+  `PARSE_ERROR` instead of aborting, and half-width statements now interpret
+  `\"`, `\\`, `\n`, `\t`, `\$` and `\xNN`.
+* **Decompiling YU-NO (English)**: thanks to the libai5-ds parser changes, all
+  904 scripts of `zMES.ARC` decompile (the original parser handles 20 of 904).
+
+Known caveats: the compiler drops empty text statements (`01 00` / `02 00`) and
+rewrites unprefixed text chains with a prefix and terminator. The text the VM
+reads is the same, but this is why only 20 of the 904 scripts recompile
+byte-identical; test in a real scene.
+
 Game Support
 ------------
 
