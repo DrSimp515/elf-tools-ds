@@ -26,7 +26,7 @@
     <binary>gelf</binary>
   </provides>
 
-  <url type="homepage">https://github.com/nunuhara/elf-tools</url>
+  <url type="homepage">https://github.com/DrSimp515/elf-tools-ds</url>
 
   <developer id="technology.haniwa">
     <name>Nunuhara Cabbage</name>

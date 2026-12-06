@@ -15,7 +15,8 @@ modules:
       - -Dbuildtype=release
     sources:
       - type: git
-        url: https://github.com/nunuhara/elf-tools.git
+        url: https://github.com/DrSimp515/elf-tools-ds.git
+        tag: v1.0.0-ds1
   - name: metadata
     buildsystem: simple
     build-commands:
